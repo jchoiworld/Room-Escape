@@ -3,55 +3,44 @@
 #include <string.h>
 #include <time.h>
 
-typedef struct ItemNode
-{
-    char name[50];
-    struct ItemNode* next;
-} ItemNode;
 
 typedef struct
 {
-    int firstDigit;   
-    int secondDigit;  
+    int firstDigit;
+    int secondDigit;
     int thirdDigit;
     int fourthDigit;
-    int diff;        
+    int diff;
     int answer;
     int solved;
-	int key;
+    int key;
     int restkey;
-    ItemNode* inventory;
 } Status;
 
 void RandomNum(Status* s);
-void addItem(Status* s, const char* itemName);
-int hasItem(const Status* s, const char* itemName);
-void printInventory(const Status* s);
-void freeInventory(Status* s);
-
 void printEast(Status* s);
 void printWest(Status* s);
 void printNorth(Status* s);
 void printSouth(Status* s);
 
-void printRoom(const Status* s)
+void printRoom(Status s)
 {
     printf("\n=== [ Room Escape ] ===\n");
     printf("방 한가운데 서 있습니다. 사방을 둘러보며 힌트를 연결해 탈출하세요.\n");
-    printf("명령어: [동], [서], [남], [북], [인벤토리], [종료]\n\n");
-    printInventory(s);
+    printf("명령어: [동], [서], [남], [북], [종료]\n\n");
+    printf("현재 상태 - 열쇠: %s\n", s.key == 1 ? "보유" : "없음");
 };
 
-int main(void) 
+int main(void)
 {
-    Status state = { 0 }; 
+    Status state = { 0 };
     char input[100];
 
     RandomNum(&state);
 
     while (!state.solved)
     {
-        printRoom(&state);
+        printRoom(state);
         printf("명령 입력: ");
 
         if (scanf("%s", input) != 1)
@@ -75,11 +64,6 @@ int main(void)
         {
             printNorth(&state);
         }
-        else if (strcmp(input, "인벤토리") == 0)
-        {
-            printf("\n--- [ 인벤토리 ] ---\n");
-            printInventory(&state);
-        }
         else if (strcmp(input, "종료") == 0)
         {
             printf("게임을 종료합니다.\n");
@@ -95,7 +79,7 @@ int main(void)
     return 0;
 }
 
-void RandomNum(Status* s) 
+void RandomNum(Status* s)
 {
     srand((unsigned int)time(NULL));
 
@@ -104,96 +88,12 @@ void RandomNum(Status* s)
     s->thirdDigit = rand() % 8 + 1;
     s->fourthDigit = rand() % 8 + 1;
     s->diff = s->secondDigit - s->firstDigit;
-    s->answer = s->firstDigit * 1000 + s->secondDigit * 100 + s->thirdDigit * 10 + s->fourthDigit ;
+    s->answer = s->firstDigit * 1000 + s->secondDigit * 100 + s->thirdDigit * 10 + s->fourthDigit;
     s->solved = 0;
     s->key = 0;
-    s->restkey = 0;
-    s->inventory = NULL;
 }
 
-void addItem(Status* s, const char* itemName) 
-{
-    if (hasItem(s, itemName))
-    {
-        return;
-    }
-
-    ItemNode* newNode = (ItemNode*)malloc(sizeof(ItemNode));
-    if (newNode == NULL) 
-    {
-        printf("메모리 할당 실패: [%s] 아이템을 추가할 수 없습니다.\n", itemName);
-        return;
-    }
-
-    strncpy(newNode->name, itemName, sizeof(newNode->name) - 1);
-    newNode->name[sizeof(newNode->name) - 1] = '\0';
-    newNode->next = NULL;
-
-    if (s->inventory == NULL) 
-    {
-        s->inventory = newNode;
-    }
-    else {
-        ItemNode* cur = s->inventory;
-        while (cur->next != NULL) 
-        {
-            cur = cur->next;
-        }
-        cur->next = newNode;
-    }
-
-    printf("[인벤토리] '%s' 획득!\n", itemName);
-}
-
-int hasItem(const Status* s, const char* itemName) 
-{
-    ItemNode* cur = s->inventory;
-    while (cur != NULL) 
-    {
-        if (strcmp(cur->name, itemName) == 0) 
-        {
-            return 1;
-        }
-        cur = cur->next;
-    }
-    return 0;
-}
-
-void printInventory(const Status* s) 
-{
-    printf("인벤토리: ");
-    if (s->inventory == NULL) 
-    {
-        printf("비어 있음\n");
-        return;
-    }
-
-    ItemNode* cur = s->inventory;
-    while (cur != NULL) 
-    {
-        printf("[%s]", cur->name);
-        if (cur->next != NULL) 
-        {
-            printf(" -> ");
-        }
-        cur = cur->next;
-    }
-    printf("\n");
-}
-
-void freeInventory(Status* s) 
-{
-    ItemNode* cur = s->inventory;
-    while (cur != NULL) 
-    {
-        ItemNode* next = cur->next;
-        free(cur);
-        cur = next;
-    }
-    s->inventory = NULL;
-}
-
-void printEast(Status *s) 
+void printEast(Status* s)
 {
     char inspect[50];
 
@@ -205,8 +105,8 @@ void printEast(Status *s)
         printf("=                                      =\n");
         printf("========================================\n");
         printf("무엇을 살펴볼까요? (시계, 책상, 서랍, 그만보기): ");
-        
-        if (scanf("%s", inspect) != 1) 
+
+        if (scanf("%s", inspect) != 1)
         {
             break;
         }
@@ -263,14 +163,11 @@ void printWest(Status* s)
         }
         else if (strcmp(inspect, "화장실") == 0)
         {
-            if (hasItem(s, "화장실 열쇠") || s->restkey == 1)
+            if (s->restkey == 1)
             {
                 printf("화장실에 %d개의 수건이 있다.\n", s->fourthDigit);
             }
-            else
-            {
-                printf("문이 잠겨있다.\n");
-            }
+            else printf("문이 잠겨있다.\n");
         }
         else if (strcmp(inspect, "그만보기") == 0)
         {
@@ -312,12 +209,12 @@ void printNorth(Status* s)
             {
                 printf("키를 찾았다.\n");
                 s->restkey = 1;
-            }            
+            }
         }
         else if (strcmp(inspect, "금고") == 0)
         {
             int password = 0;
-            
+
             if (s->key == 1)
             {
                 printf("금고가 비어있다.\n");
@@ -334,7 +231,6 @@ void printNorth(Status* s)
                 {
                     s->key = 1;
                     printf("비밀번호가 맞았습니다. [열쇠]를 획득했습니다!\n");
-                    addItem(s, "탈출구 열쇠"); 
                 }
                 else
                 {
@@ -344,7 +240,7 @@ void printNorth(Status* s)
         }
         else if (strcmp(inspect, "컴퓨터") == 0)
         {
-            if (s->diff >= 0) 
+            if (s->diff >= 0)
             {
                 printf("두번째 자리는 첫째 자리보다 %d 크다.\n", s->diff);
             }
@@ -384,7 +280,7 @@ void printSouth(Status* s)
 
         if (strcmp(inspect, "탈출구") == 0)
         {
-            if (hasItem(s, "탈출구 열쇠") || s->key == 1) 
+            if (s->key == 1)
             {
                 s->solved = 1;
                 printf("탈출하였습니다!!\n");
@@ -392,7 +288,7 @@ void printSouth(Status* s)
             }
             else
             {
-                printf("열쇠가 필요합니다.\n");                
+                printf("열쇠가 필요합니다.\n");
             }
         }
         else if (strcmp(inspect, "그만보기") == 0)
@@ -406,4 +302,3 @@ void printSouth(Status* s)
         }
     }
 }
-
